@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimalist 2D Platformer Prototype</title>
+    <!-- External Stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>2D Platformer Physics Prototype (2600px Scrolling Engine)</h1>
+            <div class="header-actions">
+                <button id="toggleGuidesBtn" class="reset-btn active-toggle">Deadzone Guides: ON</button>
+                <button id="resetBtn" class="reset-btn">Restart (R)</button>
+            </div>
+        </div>
+
+        <div class="canvas-frame">
+            <!-- Logical viewport resolution 800x450 (16:9) -->
+            <canvas id="gameCanvas" width="800" height="450"></canvas>
+
+            <!-- Developer State Inspector HUD -->
+            <div class="hud-overlay">
+                <div class="hud-row">
+                    <span class="hud-label">STATE:</span>
+                    <span id="hudState" class="hud-value">GROUNDED</span>
+                </div>
+                <div class="hud-row">
+                    <span class="hud-label">WORLD POS:</span>
+                    <span id="hudPos" class="hud-value">60, 362</span>
+                </div>
+                <div class="hud-row">
+                    <span class="hud-label">SCREEN X %:</span>
+                    <span id="hudScreenPct" class="hud-value">7.5% – 11.5%</span>
+                </div>
+                <div class="hud-row">
+                    <span class="hud-label">DEADZONE:</span>
+                    <span id="hudDeadzone" class="hud-value">25% – 55%</span>
+                </div>
+                <div class="hud-row">
+                    <span class="hud-label">CAMERA X:</span>
+                    <span id="hudCamX" class="hud-value">0 / 1800</span>
+                </div>
+            </div>
+
+            <!-- Level Progress Minimap -->
+            <div class="minimap-overlay">
+                <div class="minimap-header">
+                    <span>LEVEL PROGRESS</span>
+                    <span id="minimapPct">2%</span>
+                </div>
+                <div class="minimap-track">
+                    <div id="minimapCamera" class="minimap-camera"></div>
+                    <div id="minimapGoal" class="minimap-goal"></div>
+                    <div id="minimapPlayer" class="minimap-player"></div>
+                </div>
+            </div>
+
+            <!-- Game Over Overlay -->
+            <div id="gameOverOverlay" class="status-overlay">
+                <div class="status-title">GAME OVER</div>
+                <div id="gameOverReason" class="status-sub">Touched a patrolling hazard! Press <strong>R</strong>, <strong>Space</strong>, or <strong>Enter</strong> to retry.</div>
+                <button id="overlayRestartBtn" class="restart-action-btn">Restart Level</button>
+            </div>
+
+            <!-- Stage Clear Overlay -->
+            <div id="stageClearOverlay" class="status-overlay">
+                <div class="status-title clear">STAGE CLEAR!</div>
+                <div class="status-sub">Reached the end of the 2600px course! Press <strong>R</strong>, <strong>Space</strong>, or <strong>Enter</strong> to play again.</div>
+                <button id="clearRestartBtn" class="restart-action-btn clear-btn">Play Again</button>
+            </div>
+        </div>
+
+        <div class="controls-bar">
+            <div class="key-group">
+                <kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> <span>Move</span>
+            </div>
+            <div class="key-group">
+                <kbd>W</kbd> / <kbd>Up</kbd> / <kbd>Space</kbd> <span>Jump</span>
+            </div>
+            <div class="key-group">
+                <kbd>S</kbd> / <kbd>Down</kbd> <span>Crouch</span>
+            </div>
+            <div class="key-group">
+                <kbd>R</kbd> <span>Restart</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modular ES6 Entry Point -->
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
