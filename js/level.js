@@ -38,6 +38,10 @@ export const LEVEL = {
         // Enemy 3: Patrols Section 3 main floor beneath multi-tier platforms
         { x: 1260, y: 378, w: 32, h: 32, minX: 1140, maxX: 1560, speed: 2.4, dir: -1 },
         // Enemy 4: Guards the final stretch after the second crouch gate
-        { x: 2390, y: 378, w: 32, h: 32, minX: 2375, maxX: 2475, speed: 1.7, dir: -1 }
+        { x: 2390, y: 378, w: 32, h: 32, minX: 2375, maxX: 2475, speed: 1.7, dir: -1 },
+        // Enemy 5: Flies through the second section
+        { type: 'flying', x: 760, y: 280, w: 36, h: 24, minX: 670, maxX: 920, speed: 1.7, dir: -1, bobAmplitude: 10, bobSpeed: 0.08 },
+        // Enemy 6: Patrols and randomly hops along the section 3 floor
+        { type: 'jumper', x: 1660, y: 378, w: 30, h: 32, minX: 1560, maxX: 1760, speed: 1.6, dir: 1 }
     ]
 };

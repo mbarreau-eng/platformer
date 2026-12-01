@@ -270,3 +270,132 @@ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 font-size: 11px;
 color: #f8fafc;
 }
+
+.home-screen {
+position: fixed;
+inset: 0;
+z-index: 1000;
+display: grid;
+place-items: center;
+padding: 20px;
+background: #0b0e14;
+}
+
+.home-screen[hidden],
+.menu-panel[hidden] {
+display: none;
+}
+
+.menu-panel {
+width: min(100%, 380px);
+display: flex;
+flex-direction: column;
+gap: 12px;
+padding: 28px;
+background: #151b26;
+border: 1px solid #334155;
+border-radius: 12px;
+box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+}
+
+.menu-title {
+color: #f8fafc;
+font-size: 28px;
+letter-spacing: 2px;
+text-align: center;
+}
+
+.menu-subtitle {
+margin-bottom: 8px;
+color: #94a3b8;
+font-size: 14px;
+text-align: center;
+}
+
+.menu-button {
+min-height: 42px;
+padding: 10px 16px;
+background: #0284c7;
+color: #f8fafc;
+border: 1px solid #38bdf8;
+border-radius: 6px;
+font-size: 14px;
+font-weight: 600;
+cursor: pointer;
+}
+
+.menu-button:hover {
+background: #0369a1;
+}
+
+.menu-button.secondary {
+background: #262b36;
+border-color: #475569;
+}
+
+.menu-button.secondary:hover {
+background: #323846;
+}
+
+.color-options {
+display: grid;
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 8px;
+}
+
+.color-option {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 8px;
+background: #1e293b;
+border: 1px solid #334155;
+border-radius: 6px;
+color: #e2e8f0;
+font-size: 13px;
+cursor: pointer;
+}
+
+.color-option:has(input:checked) {
+border-color: #38bdf8;
+}
+
+.color-option input {
+margin: 0;
+accent-color: #38bdf8;
+}
+
+.color-swatch {
+width: 18px;
+height: 18px;
+background: var(--swatch-color);
+border: 1px solid rgba(255, 255, 255, 0.6);
+border-radius: 4px;
+}
+
+.hero-preview {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 10px 2px;
+color: #94a3b8;
+font-size: 13px;
+}
+
+.hero-preview-swatch {
+width: 24px;
+height: 24px;
+background: #f97316;
+border: 2px solid #f8fafc;
+border-radius: 4px;
+}
+
+@media (max-width: 420px) {
+.menu-panel {
+padding: 22px;
+}
+
+.color-options {
+grid-template-columns: 1fr;
+}
+}

@@ -29,6 +29,10 @@
                     <span id="hudState" class="hud-value">GROUNDED</span>
                 </div>
                 <div class="hud-row">
+                    <span class="hud-label">LIVES:</span>
+                    <span id="hudLives" class="hud-value">3</span>
+                </div>
+                <div class="hud-row">
                     <span class="hud-label">WORLD POS:</span>
                     <span id="hudPos" class="hud-value">60, 362</span>
                 </div>
@@ -85,9 +89,68 @@
                 <kbd>S</kbd> / <kbd>Down</kbd> <span>Crouch / Fast Fall</span>
             </div>
             <div class="key-group">
+                <kbd>←</kbd> / <kbd>→</kbd> <span>Double-tap, then</span> <kbd>X</kbd> <span>Dash</span>
+            </div>
+            <div class="key-group">
                 <kbd>R</kbd> <span>Restart</span>
             </div>
         </div>
+    </div>
+
+    <div id="homeScreen" class="home-screen" role="dialog" aria-modal="true" aria-labelledby="homeScreenTitle">
+        <section id="homeMenu" class="menu-panel">
+            <h2 id="homeScreenTitle" class="menu-title">PLATFORMER</h2>
+            <p class="menu-subtitle">A minimalist 2D platformer</p>
+            <button id="startGameBtn" class="menu-button">Start Game</button>
+            <button id="settingsBtn" class="menu-button secondary">Settings</button>
+        </section>
+
+        <section id="settingsMenu" class="menu-panel" hidden aria-labelledby="settingsTitle">
+            <h2 id="settingsTitle" class="menu-title">Settings</h2>
+            <p class="menu-subtitle">Choose your hero color</p>
+            <div class="color-options" role="radiogroup" aria-label="Hero color">
+                <label class="color-option">
+                    <input type="radio" name="heroColor" value="#38bdf8">
+                    <span class="color-swatch" style="--swatch-color: #38bdf8"></span>
+                    <span>Sky Blue</span>
+                </label>
+                <label class="color-option">
+                    <input type="radio" name="heroColor" value="#f43f5e">
+                    <span class="color-swatch" style="--swatch-color: #f43f5e"></span>
+                    <span>Crimson</span>
+                </label>
+                <label class="color-option">
+                    <input type="radio" name="heroColor" value="#facc15">
+                    <span class="color-swatch" style="--swatch-color: #facc15"></span>
+                    <span>Gold</span>
+                </label>
+                <label class="color-option">
+                    <input type="radio" name="heroColor" value="#22c55e">
+                    <span class="color-swatch" style="--swatch-color: #22c55e"></span>
+                    <span>Emerald</span>
+                </label>
+                <label class="color-option">
+                    <input type="radio" name="heroColor" value="#a78bfa">
+                    <span class="color-swatch" style="--swatch-color: #a78bfa"></span>
+                    <span>Violet</span>
+                </label>
+                <label class="color-option">
+                    <input type="radio" name="heroColor" value="#f97316" checked>
+                    <span class="color-swatch" style="--swatch-color: #f97316"></span>
+                    <span>Orange</span>
+                </label>
+                <label class="color-option">
+                    <input type="radio" name="heroColor" value="#f8fafc">
+                    <span class="color-swatch" style="--swatch-color: #f8fafc"></span>
+                    <span>White</span>
+                </label>
+            </div>
+            <div class="hero-preview">
+                <span>Preview</span>
+                <span id="heroColorPreview" class="hero-preview-swatch"></span>
+            </div>
+            <button id="settingsBackBtn" class="menu-button secondary">Back</button>
+        </section>
     </div>
 
     <!-- Modular ES6 Entry Point -->

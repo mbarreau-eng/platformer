@@ -1,6 +1,36 @@
 import { CONFIG } from './config.js';
 import { checkAABB } from './engine.js';
 
+function getJumpHeight(initialVelocity) {
+    let velocity = initialVelocity;
+    let displacement = 0;
+    let maxHeight = 0;
+
+    while (velocity < 0) {
+        velocity += CONFIG.gravity;
+        displacement += velocity;
+        maxHeight = Math.max(maxHeight, -displacement);
+    }
+
+    return maxHeight;
+}
+
+function getJumpVelocity(targetHeight) {
+    let low = 0;
+    let high = Math.abs(CONFIG.jumpForce) * 2;
+
+    for (let i = 0; i < 24; i++) {
+        const mid = (low + high) / 2;
+        if (getJumpHeight(-mid) < targetHeight) {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+
+    return -high;
+}
+
 /**
  * ============================================================================
  * ROAMING ENEMY ENTITY
@@ -21,6 +51,14 @@ export class Enemy {
         this.maxX = this.spawnConfig.maxX;
         this.speed = this.spawnConfig.speed;
         this.dir = this.spawnConfig.dir; // 1 = right, -1 = left
+        this.type = this.spawnConfig.type || 'ground';
+        this.baseY = this.spawnConfig.y;
+        this.phase = Math.random() * Math.PI * 2;
+        this.bobAmplitude = this.spawnConfig.bobAmplitude === undefined ? 8 : this.spawnConfig.bobAmplitude;
+        this.bobSpeed = this.spawnConfig.bobSpeed === undefined ? 0.08 : this.spawnConfig.bobSpeed;
+        this.vy = 0;
+        this.isGrounded = this.type === 'jumper';
+        this.jumpTimer = this.type === 'jumper' ? this.getRandomJumpDelay() : 0;
         this.isDefeated = false;
     }
 
@@ -38,8 +76,16 @@ export class Enemy {
             this.dir = -1;
         }
 
+        if (this.type === 'flying') {
+            this.phase += this.bobSpeed;
+            this.y = this.baseY + Math.sin(this.phase) * this.bobAmplitude;
+            return;
+        }
+
         // Reverse direction if colliding with any solid platform wall
         for (const plat of platforms) {
+            if (this.type === 'jumper' && plat.type === 'platform') continue;
+
             if (checkAABB(this, plat)) {
                 if (this.dir > 0) {
                     this.x = plat.x - this.w;
@@ -49,6 +95,59 @@ export class Enemy {
                     this.dir = 1;
                 }
             }
+        }
+
+        if (this.type === 'jumper') this.updateJumping(platforms);
+    }
+
+    getRandomJumpDelay() {
+        const min = CONFIG.enemyJumpDelayMinFrames;
+        const max = CONFIG.enemyJumpDelayMaxFrames;
+        return min + Math.floor(Math.random() * (max - min + 1));
+    }
+
+    startJump() {
+        const factor = CONFIG.enemyJumpHeightMinFactor +
+            Math.random() * (CONFIG.enemyJumpHeightMaxFactor - CONFIG.enemyJumpHeightMinFactor);
+        const playerJumpHeight = getJumpHeight(CONFIG.jumpForce);
+        this.vy = getJumpVelocity(playerJumpHeight * factor);
+        this.isGrounded = false;
+        this.jumpTimer = this.getRandomJumpDelay();
+    }
+
+    updateJumping(platforms) {
+        this.vy = Math.min(this.vy + CONFIG.gravity, CONFIG.maxFallSpeed);
+        const previousBottom = this.y + this.h;
+        this.y += this.vy;
+        this.isGrounded = false;
+
+        for (const plat of platforms) {
+            if (plat.type === 'platform') {
+                const overlapsHorizontally = this.x < plat.x + plat.w && this.x + this.w > plat.x;
+                const crossedTop = this.vy > 0 && previousBottom <= plat.y && this.y + this.h >= plat.y;
+
+                if (overlapsHorizontally && crossedTop) {
+                    this.y = plat.y - this.h;
+                    this.vy = 0;
+                    this.isGrounded = true;
+                }
+                continue;
+            }
+
+            if (!checkAABB(this, plat)) continue;
+            if (this.vy > 0) {
+                this.y = plat.y - this.h;
+                this.vy = 0;
+                this.isGrounded = true;
+            } else if (this.vy < 0) {
+                this.y = plat.y + plat.h;
+                this.vy = 0;
+            }
+        }
+
+        if (this.isGrounded) {
+            this.jumpTimer--;
+            if (this.jumpTimer <= 0) this.startJump();
         }
     }
 }
@@ -60,6 +159,7 @@ export class Enemy {
  */
 export class Player {
     constructor(x, y) {
+        this.color = CONFIG.defaultPlayerColor;
         this.reset(x, y);
     }
 
@@ -73,6 +173,10 @@ export class Player {
         this.facing = 1; // 1 = right, -1 = left
         this.isGrounded = false;
         this.jumpsUsed = 0;
+        this.hasAirDashed = false;
+        this.hasFallenFromPlatform = false;
+        this.dashDirection = 0;
+        this.dashFramesRemaining = 0;
         this.isCrouching = false;
         this.reachedGoal = false;
         this.isDead = false;
@@ -86,6 +190,7 @@ export class Player {
             return;
         }
 
+        const wasGrounded = this.isGrounded;
         let dropThroughPlatform = null;
         if (input.keys.down && input.jumpPressed && this.isGrounded) {
             dropThroughPlatform = platforms.find(plat =>
@@ -130,13 +235,32 @@ export class Player {
         // --- B. Horizontal Movement ---
         const activeSpeed = this.isCrouching ? CONFIG.crouchSpeed : CONFIG.moveSpeed;
         this.vx = 0;
-        if (input.keys.left) {
-            this.vx -= activeSpeed;
-            this.facing = -1;
+        const requestedDashDirection = input.dashDirection;
+        input.dashDirection = 0;
+        const canDashInAir = this.jumpsUsed > 0 || this.hasFallenFromPlatform;
+        if (
+            requestedDashDirection !== 0 &&
+            this.dashFramesRemaining === 0 &&
+            (this.isGrounded || (canDashInAir && !this.hasAirDashed))
+        ) {
+            this.dashDirection = requestedDashDirection;
+            this.dashFramesRemaining = CONFIG.dashDurationFrames;
+            if (!this.isGrounded) this.hasAirDashed = true;
         }
-        if (input.keys.right) {
-            this.vx += activeSpeed;
-            this.facing = 1;
+
+        const isDashing = this.dashFramesRemaining > 0;
+        if (isDashing) {
+            this.vx = this.dashDirection * CONFIG.dashSpeed;
+            this.facing = this.dashDirection;
+        } else {
+            if (input.keys.left) {
+                this.vx -= activeSpeed;
+                this.facing = -1;
+            }
+            if (input.keys.right) {
+                this.vx += activeSpeed;
+                this.facing = 1;
+            }
         }
 
         this.x += this.vx;
@@ -154,6 +278,10 @@ export class Player {
                     this.x = plat.x + plat.w;
                 }
             }
+        }
+        if (isDashing) {
+            this.dashFramesRemaining--;
+            if (this.dashFramesRemaining === 0) this.dashDirection = 0;
         }
 
         // --- C. Jumping & Gravity ---
@@ -192,6 +320,8 @@ export class Player {
                     this.vy = 0;
                     this.isGrounded = true;
                     this.jumpsUsed = 0;
+                    this.hasAirDashed = false;
+                    this.hasFallenFromPlatform = false;
                 }
                 continue;
             }
@@ -202,11 +332,17 @@ export class Player {
                     this.vy = 0;
                     this.isGrounded = true;
                     this.jumpsUsed = 0;
+                    this.hasAirDashed = false;
+                    this.hasFallenFromPlatform = false;
                 } else if (this.vy < 0) {
                     this.y = plat.y + plat.h;
                     this.vy = 0;
                 }
             }
+        }
+
+        if (wasGrounded && !this.isGrounded && this.jumpsUsed === 0) {
+            this.hasFallenFromPlatform = true;
         }
 
         // --- D. Pitfall Check ---
@@ -222,7 +358,10 @@ export class Player {
         for (const enemy of enemies) {
             if (enemy.isDefeated || !checkAABB(this, enemy)) continue;
 
-            if (wasFalling && previousBottom <= enemy.y) {
+            if (isDashing) {
+                enemy.isDefeated = true;
+                break;
+            } else if (wasFalling && previousBottom <= enemy.y) {
                 this.y = enemy.y - this.h;
                 this.vy = CONFIG.jumpForce;
                 this.isGrounded = false;
