@@ -192,6 +192,8 @@ export class Renderer {
 
         // 5. Draw Roaming Enemy Boxes & Patrol Zone Tracks
         for (const enemy of enemies) {
+            if (enemy.isDefeated) continue;
+
             const trackY = enemy.y + enemy.h;
             ctx.strokeStyle = 'rgba(248, 113, 113, 0.35)';
             ctx.lineWidth = 1;

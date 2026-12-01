@@ -21,9 +21,12 @@ export class Enemy {
         this.maxX = this.spawnConfig.maxX;
         this.speed = this.spawnConfig.speed;
         this.dir = this.spawnConfig.dir; // 1 = right, -1 = left
+        this.isDefeated = false;
     }
 
     update(platforms) {
+        if (this.isDefeated) return;
+
         this.x += this.speed * this.dir;
 
         // Reverse direction at horizontal patrol boundaries
@@ -69,6 +72,7 @@ export class Player {
         this.vy = 0;
         this.facing = 1; // 1 = right, -1 = left
         this.isGrounded = false;
+        this.jumpsUsed = 0;
         this.isCrouching = false;
         this.reachedGoal = false;
         this.isDead = false;
@@ -80,6 +84,22 @@ export class Player {
             this.vx = 0;
             this.vy = 0;
             return;
+        }
+
+        let dropThroughPlatform = null;
+        if (input.keys.down && input.jumpPressed && this.isGrounded) {
+            dropThroughPlatform = platforms.find(plat =>
+                plat.type === 'platform' &&
+                Math.abs(this.y + this.h - plat.y) <= 1 &&
+                this.x < plat.x + plat.w &&
+                this.x + this.w > plat.x
+            ) || null;
+
+            input.jumpPressed = false;
+            if (dropThroughPlatform) {
+                this.isGrounded = false;
+                this.vy = CONFIG.fastFallSpeed;
+            }
         }
 
         // --- A. Handle Crouch State (with Ceiling Clearance Check) ---
@@ -125,6 +145,8 @@ export class Player {
         if (this.x + this.w > CONFIG.levelWidth) this.x = CONFIG.levelWidth - this.w;
 
         for (const plat of platforms) {
+            if (plat.type === 'platform') continue;
+
             if (checkAABB(this, plat)) {
                 if (this.vx > 0) {
                     this.x = plat.x - this.w;
@@ -135,26 +157,51 @@ export class Player {
         }
 
         // --- C. Jumping & Gravity ---
-        if (input.jumpPressed && this.isGrounded && !this.isCrouching) {
-            this.vy = CONFIG.jumpForce;
-            this.isGrounded = false;
+        const canJump = (this.isGrounded && this.jumpsUsed === 0) ||
+            (!this.isGrounded && this.jumpsUsed === 1);
+        if (input.jumpPressed) {
+            if (canJump && !this.isCrouching) {
+                this.vy = CONFIG.jumpForce;
+                this.isGrounded = false;
+                this.jumpsUsed++;
+            }
             input.jumpPressed = false;
         }
 
         this.vy += CONFIG.gravity;
-        if (this.vy > CONFIG.maxFallSpeed) {
+        if (input.keys.down && !this.isGrounded) {
+            this.vy = Math.max(this.vy, CONFIG.fastFallSpeed);
+        } else if (this.vy > CONFIG.maxFallSpeed) {
             this.vy = CONFIG.maxFallSpeed;
         }
 
+        const previousBottom = this.y + this.h;
+        const wasFalling = this.vy > 0;
         this.y += this.vy;
         this.isGrounded = false;
 
         for (const plat of platforms) {
+            if (plat.type === 'platform') {
+                if (plat === dropThroughPlatform) continue;
+
+                const overlapsHorizontally = this.x < plat.x + plat.w && this.x + this.w > plat.x;
+                const crossedTop = wasFalling && previousBottom <= plat.y && this.y + this.h >= plat.y;
+
+                if (overlapsHorizontally && crossedTop) {
+                    this.y = plat.y - this.h;
+                    this.vy = 0;
+                    this.isGrounded = true;
+                    this.jumpsUsed = 0;
+                }
+                continue;
+            }
+
             if (checkAABB(this, plat)) {
                 if (this.vy > 0) {
                     this.y = plat.y - this.h;
                     this.vy = 0;
                     this.isGrounded = true;
+                    this.jumpsUsed = 0;
                 } else if (this.vy < 0) {
                     this.y = plat.y + plat.h;
                     this.vy = 0;
@@ -173,7 +220,15 @@ export class Player {
 
         // --- E. Enemy Hazard Collision Check ---
         for (const enemy of enemies) {
-            if (checkAABB(this, enemy)) {
+            if (enemy.isDefeated || !checkAABB(this, enemy)) continue;
+
+            if (wasFalling && previousBottom <= enemy.y) {
+                this.y = enemy.y - this.h;
+                this.vy = CONFIG.jumpForce;
+                this.isGrounded = false;
+                enemy.isDefeated = true;
+                break;
+            } else {
                 this.isDead = true;
                 this.deathReason = 'Touched a patrolling hazard!';
                 this.vx = 0;
